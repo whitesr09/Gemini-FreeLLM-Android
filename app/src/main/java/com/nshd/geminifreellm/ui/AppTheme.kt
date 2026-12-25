@@ -268,16 +268,3 @@ fun rememberAuroraTokens(): AuroraTokens {
     }
 }
 
-/**
- * Matte Graphite switch (guide §B): ON = white track, dark knob;
- * OFF = dark track, muted knob. Role-based so every theme stays coherent.
- */
-@Composable
-fun graphiteSwitchColors(): SwitchColors = SwitchDefaults.colors(
-    checkedTrackColor = MaterialTheme.colorScheme.primary,
-    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-    checkedBorderColor = MaterialTheme.colorScheme.primary,
-    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-    uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    uncheckedBorderColor = MaterialTheme.colorScheme.outlineVariant
-)

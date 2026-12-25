@@ -592,6 +592,7 @@ private fun ConversationMessages(chat: Conversation, busy: Boolean, vm: ChatView
     Box(Modifier.widthIn(max = Design.readingWidth).fillMaxSize()) {
         LazyColumn(state = list, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(start = Design.page, end = Design.page, top = 88.dp, bottom = 128.dp), verticalArrangement = Arrangement.spacedBy(if (aurora) 14.dp else if (settings.compactSpacing) Design.medium else Design.page)) {
             itemsIndexed(chat.messages, key = { _, it -> it.id }, contentType = { _, it -> it.role }) { index, message ->
+                Box(Modifier.animateItem(fadeInSpec = tween(220), placementSpec = tween(260))) {
                 val rowBusy = busy && message == chat.messages.lastOrNull()
                 val rowCanRetry = !busy && message == chat.messages.lastOrNull() && message.role != ChatMessage.Role.USER
                 val rowContinueState = continueButtonState(message, isTail = index == lastContentIndex,
@@ -607,6 +608,7 @@ private fun ConversationMessages(chat: Conversation, busy: Boolean, vm: ChatView
                     showTimestamps = settings.showTimestamps, onCanvas = onCanvas, onContinue = vm::continueGeneration,
                     continueState = rowContinueState,
                     onToggleChecklist = { itemIndex -> vm.toggleChecklist(message.id, itemIndex) })
+                }
             }
         }
         AnimatedVisibility(visible = showJumpToLatest,
@@ -742,7 +744,7 @@ private fun Composer(chat: Conversation, busy: Boolean, reducedMotion: Boolean, 
     val scheme = MaterialTheme.colorScheme
     val tokens = rememberAuroraTokens()
     var composerFocused by remember { mutableStateOf(false) }
-    Column(Modifier.widthIn(max = Design.readingWidth).fillMaxWidth().padding(horizontal = 16.dp, vertical = Design.small), verticalArrangement = Arrangement.spacedBy(Design.small)) {
+    Column(Modifier.widthIn(max = Design.readingWidth).fillMaxWidth().padding(horizontal = 16.dp, vertical = Design.small).animateContentSize(tween(if (reducedMotion) 0 else 180)), verticalArrangement = Arrangement.spacedBy(Design.small)) {
         if (chat.attachments.isNotEmpty()) LazyRow(horizontalArrangement = Arrangement.spacedBy(Design.small)) {
             items(chat.attachments, key = { it.id }) { file -> Box(Modifier.width(240.dp)) { AttachmentLabel(file) { onRemove(file.id) } } }
         }
