@@ -258,6 +258,7 @@ class WorkspaceUiTest {
             }
             compose.waitUntil(10_000) { compose.onAllNodesWithText("model-a").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithContentDescription("Open chat history").performClick()
+            compose.onNodeWithContentDescription("Chat actions").performClick()
             compose.onNodeWithText("Create image or video").performClick()
             compose.onNodeWithText("Image model ID").performTextInput("image-test")
             compose.onNodeWithText("Describe your creation").performTextInput("A blue dot")
