@@ -231,7 +231,8 @@ private fun ChatWorkspace(state: ChatViewModel.State, vm: ChatViewModel, onSetti
             scope.launch { drawer.close() }; onSettings()
         }, onCanvas = { scope.launch { drawer.close() }; canvas = true },
             onMedia = { scope.launch { drawer.close() }; media = true },
-            onShare = { scope.launch { drawer.close() }; export = true })
+            onShare = { scope.launch { drawer.close() }; export = true },
+            onJarvis = { scope.launch { drawer.close() }; keyboard?.hide(); jarvis = true })
     }) {
         Box(Modifier.fillMaxSize()) {
             // Content scrolls under the floating bars; top/bottom edge fades
@@ -329,7 +330,7 @@ private fun ChatWorkspace(state: ChatViewModel.State, vm: ChatViewModel, onSetti
 
 @Composable
 private fun HistoryDrawer(state: ChatViewModel.State, vm: ChatViewModel, onClose: () -> Unit, onSettings: () -> Unit,
-                          onCanvas: () -> Unit, onMedia: () -> Unit, onShare: () -> Unit) {
+                          onCanvas: () -> Unit, onMedia: () -> Unit, onShare: () -> Unit, onJarvis: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var archived by rememberSaveable { mutableStateOf(false) }
     var rename by remember { mutableStateOf<Conversation?>(null) }
@@ -352,6 +353,8 @@ private fun HistoryDrawer(state: ChatViewModel.State, vm: ChatViewModel, onClose
                         leadingIcon = { Icon(Icons.Outlined.Code, null) })
                     DropdownMenuItem(text = { Text("Create image or video") }, onClick = { actionsMenu = false; onMedia() },
                         leadingIcon = { Icon(Icons.Outlined.Palette, null) })
+                    DropdownMenuItem(text = { Text("Jarvis assistant") }, onClick = { actionsMenu = false; onJarvis() },
+                        leadingIcon = { Icon(Icons.Outlined.AutoAwesome, null) })
                     DropdownMenuItem(text = { Text("Share conversation") },
                         enabled = state.active?.messages?.isNotEmpty() == true,
                         onClick = { actionsMenu = false; onShare() },

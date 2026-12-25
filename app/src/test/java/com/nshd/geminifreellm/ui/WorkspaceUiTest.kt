@@ -73,7 +73,9 @@ class WorkspaceUiTest {
 
     @Test fun jarvisShortcutOpensDedicatedAssistantScreenAndReturnsToChat() {
         ready()
-        compose.onNodeWithContentDescription("Open Jarvis assistant").performClick()
+        compose.onNodeWithContentDescription("Open chat history").performClick()
+        compose.onNodeWithContentDescription("Chat actions").performClick()
+        compose.onNodeWithText("Jarvis assistant").performClick()
         compose.onNodeWithText("YOUR PERSONAL AI").assertExists()
         compose.onNodeWithText("TAP TO TALK TO JARVIS").assertExists()
         compose.onNodeWithContentDescription("Back to chat").performClick()
