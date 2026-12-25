@@ -188,6 +188,32 @@ android.sourceSets.getByName("main").res.srcDir(layout.buildDirectory.dir("gener
 tasks.named("preBuild").configure { dependsOn(generateFonts) }
 generateFonts.configure { mustRunAfter("clean") }
 
+// Homepage orb hero (owner-supplied artwork, bytes unchanged): base64 parts in
+// app/icon-src/orb_hero.part*.b64 decode to one JPG drawable at build time.
+val generateOrbHero by tasks.registering {
+    val iconSrcDir = file("icon-src")
+    val outDir = layout.buildDirectory.dir("generated/res/orbHero/drawable-nodpi")
+    inputs.files(fileTree(iconSrcDir) { include("orb_hero.part*.b64") })
+    outputs.dir(outDir)
+    doLast {
+        val generated = outDir.get().asFile.resolve("orb_hero.jpg")
+        if (!generated.exists()) {
+            val parts = iconSrcDir.listFiles { f -> f.name.matches(Regex("orb_hero\\.part\\d+\\.b64")) }
+                ?.sortedBy { it.name }.orEmpty()
+            if (parts.isNotEmpty()) {
+                val encoded = parts.joinToString("") { it.readText().trim() }
+                generated.apply {
+                    parentFile.mkdirs()
+                    writeBytes(Base64.getDecoder().decode(encoded))
+                }
+            }
+        }
+    }
+}
+android.sourceSets.getByName("main").res.srcDir(layout.buildDirectory.dir("generated/res/orbHero"))
+tasks.named("preBuild").configure { dependsOn(generateOrbHero) }
+generateOrbHero.configure { mustRunAfter("clean") }
+
 kotlin {
     jvmToolchain(17)
 }

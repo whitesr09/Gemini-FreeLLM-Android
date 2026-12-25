@@ -9,7 +9,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.graphicsLayer
@@ -32,18 +34,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
@@ -210,37 +218,38 @@ private fun ChatWorkspace(state: ChatViewModel.State, vm: ChatViewModel, onSetti
     ModalNavigationDrawer(drawerState = drawer, drawerContent = {
         HistoryDrawer(state, vm, onClose = { scope.launch { drawer.close() } }, onSettings = {
             scope.launch { drawer.close() }; onSettings()
-        })
+        }, onCanvas = { scope.launch { drawer.close() }; canvas = true },
+            onMedia = { scope.launch { drawer.close() }; media = true },
+            onShare = { scope.launch { drawer.close() }; export = true })
     }) {
         Scaffold(snackbarHost = { SnackbarHost(snackbar) }, topBar = {
-            TopAppBar(title = {
-                TextButton(onClick = { models = true }, contentPadding = PaddingValues(horizontal = Design.small)) {
-                    Column(Modifier.weight(1f, fill = false), horizontalAlignment = Alignment.Start) {
-                        Text("FreeLLM AI", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                        Text(if (state.settings.autoRouting) "Auto · all providers" else state.settings.active.model.ifBlank { "Choose a model" }, style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Icon(Icons.Outlined.KeyboardArrowDown, "Choose AI model")
+            // Matte Graphite top bar (guide §A): circular menu, centered model pill, sparkles.
+            Box(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                CircleIconButton(Icons.Outlined.Menu, "Open chat history", Modifier.align(Alignment.CenterStart)) {
+                    scope.launch { drawer.open() }
                 }
-            }, navigationIcon = {
-                IconButton(onClick = { scope.launch { drawer.open() } }) { Icon(Icons.AutoMirrored.Outlined.MenuOpen, "Open chat history") }
-            }, actions = {
-                IconButton(onClick = { vm.newChat(); keyboard?.hide() }) { Icon(Icons.Outlined.Edit, "New chat") }
-                IconButton(onClick = { keyboard?.hide(); jarvis = true }) {
-                    Icon(Icons.Outlined.AutoAwesome, "Open Jarvis assistant", tint = MaterialTheme.colorScheme.primary)
-                }
-                var overflow by remember { mutableStateOf(false) }
-                Box {
-                    IconButton(onClick = { overflow = true }) { Icon(Icons.Outlined.MoreHoriz, "Chat options") }
-                    DropdownMenu(overflow, { overflow = false }) {
-                        DropdownMenuItem(text = { Text("Coding canvas") }, onClick = { overflow = false; canvas = true }, leadingIcon = { Icon(Icons.Outlined.Code, null) })
-                        DropdownMenuItem(text = { Text("Create image or video") }, onClick = { overflow = false; media = true }, leadingIcon = { Icon(Icons.Outlined.Palette, null) })
-                        DropdownMenuItem(text = { Text("Settings") }, onClick = { overflow = false; onSettings() }, leadingIcon = { Icon(Icons.Outlined.Settings, null) })
-                        DropdownMenuItem(text = { Text("Share conversation") }, enabled = chat.messages.isNotEmpty(), onClick = { overflow = false; export = true },
-                            leadingIcon = { Icon(Icons.Outlined.Share, null) })
+                Surface(onClick = { models = true }, shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.align(Alignment.Center).widthIn(max = 230.dp)) {
+                    Row(Modifier.padding(horizontal = 18.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("FreeLLM AI", style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface)
+                                Icon(Icons.Outlined.KeyboardArrowDown, "Choose AI model",
+                                    Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text(if (state.settings.autoRouting) "Auto · all providers" else state.settings.active.model.ifBlank { "Choose a model" },
+                                style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
-            })
+                CircleIconButton(Icons.Outlined.AutoAwesome, "Open Jarvis assistant", Modifier.align(Alignment.CenterEnd)) {
+                    keyboard?.hide(); jarvis = true
+                }
+            }
         }, bottomBar = {
             Box(Modifier.fillMaxWidth().imePadding().navigationBarsPadding(), contentAlignment = Alignment.Center) {
                 Composer(chat, busy, state.settings.reducedMotion, state.preparing, vm::draft, { if (state.settings.haptics) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); vm.send() }, vm::stop,
@@ -287,7 +296,8 @@ private fun ChatWorkspace(state: ChatViewModel.State, vm: ChatViewModel, onSetti
 }
 
 @Composable
-private fun HistoryDrawer(state: ChatViewModel.State, vm: ChatViewModel, onClose: () -> Unit, onSettings: () -> Unit) {
+private fun HistoryDrawer(state: ChatViewModel.State, vm: ChatViewModel, onClose: () -> Unit, onSettings: () -> Unit,
+                          onCanvas: () -> Unit, onMedia: () -> Unit, onShare: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var archived by rememberSaveable { mutableStateOf(false) }
     var rename by remember { mutableStateOf<Conversation?>(null) }
@@ -326,6 +336,17 @@ private fun HistoryDrawer(state: ChatViewModel.State, vm: ChatViewModel, onClose
             if (recent.isNotEmpty()) item { Text(if (archived) "Archived" else "Recent", Modifier.padding(Design.medium).semantics { heading() }, style = MaterialTheme.typography.labelLarge) }
             items(recent, key = { it.id }) { chat -> HistoryRow(chat, state.activeId, { vm.select(chat.id); onClose() }, { vm.pin(chat.id) }, { vm.archive(chat.id) }, { rename = chat }, { delete = chat }) }
         }
+        // Chat actions live here now that the top bar follows the guide's 3-element layout.
+        ListItem(headlineContent = { Text("Coding canvas") },
+            leadingContent = { Icon(Icons.Outlined.Code, null) }, modifier = Modifier.clickable(onClick = onCanvas),
+            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow))
+        ListItem(headlineContent = { Text("Create image or video") },
+            leadingContent = { Icon(Icons.Outlined.Palette, null) }, modifier = Modifier.clickable(onClick = onMedia),
+            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow))
+        ListItem(headlineContent = { Text("Share conversation") },
+            leadingContent = { Icon(Icons.Outlined.Share, null) },
+            modifier = Modifier.clickable(enabled = state.active?.messages?.isNotEmpty() == true, onClick = onShare),
+            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow))
         ListItem(headlineContent = { Text("Settings") }, supportingContent = { Text("Providers, appearance & privacy") },
             leadingContent = { Icon(Icons.Outlined.Settings, null) }, modifier = Modifier.clickable(onClick = onSettings),
             colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow))
@@ -376,15 +397,16 @@ private fun HistoryRow(chat: Conversation, active: String, select: () -> Unit, p
 
 @Composable
 private fun WelcomeState(onPrompt: (String) -> Unit, onSettings: () -> Unit, needsConnection: Boolean, modifier: Modifier) {
-    Column(modifier.verticalScroll(rememberScrollState()).padding(Design.page), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Design.medium)) {
-        Spacer(Modifier.height(40.dp))
-        // Gold launcher artwork as the home mark (reuses the existing icon PNG; no new assets).
-        Image(painterResource(R.drawable.ic_logo_glow), "FreeLLM",
-            modifier = Modifier.size(72.dp).clip(RoundedCornerShape(18.dp)))
+    Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Spacer(Modifier.height(20.dp))
+        // Owner-supplied liquid-chrome orb, edges faded into the canvas (guide §A).
+        Image(painterResource(R.drawable.orb_hero), "FreeLLM orb",
+            modifier = Modifier.size(240.dp).fadeEdges(), contentScale = ContentScale.Crop)
+        Spacer(Modifier.height(4.dp))
         Text("What can I help with?", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(6.dp))
         Text("Your ideas. Your choice of AI.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(Design.large))
+        Spacer(Modifier.height(28.dp))
         val suggestions = listOf(
             Triple(Icons.Outlined.EditNote, "Write or edit", "Help me write a clear, thoughtful message about "),
             Triple(Icons.Outlined.Lightbulb, "Explore an idea", "Help me brainstorm ideas for "),
@@ -395,23 +417,90 @@ private fun WelcomeState(onPrompt: (String) -> Unit, onSettings: () -> Unit, nee
         var entered by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) { entered = true }
         val staggerMs = if (motionEnabled()) 70 else 0
-        suggestions.forEachIndexed { index, (icon, label, prompt) ->
-            AnimatedVisibility(visible = entered,
-                enter = fadeIn(tween(280, delayMillis = index * staggerMs)) +
-                    slideInVertically(tween(280, delayMillis = index * staggerMs)) { it / 5 },
-                exit = fadeOut()) {
-                Surface(onClick = { onPrompt(if (label == "Build something") randomBuildPrompt() else prompt) }, shape = Design.card, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(Design.medium).heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(label, Modifier.padding(start = Design.medium), style = MaterialTheme.typography.bodyLarge)
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            suggestions.chunked(2).forEachIndexed { rowIndex, row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEachIndexed { colIndex, (icon, label, prompt) ->
+                        val index = rowIndex * 2 + colIndex
+                        AnimatedVisibility(visible = entered, modifier = Modifier.weight(1f),
+                            enter = fadeIn(tween(280, delayMillis = index * staggerMs)) +
+                                slideInVertically(tween(280, delayMillis = index * staggerMs)) { it / 5 },
+                            exit = fadeOut()) {
+                            SuggestionCard(icon, label) {
+                                onPrompt(if (label == "Build something") randomBuildPrompt() else prompt)
+                            }
+                        }
                     }
                 }
             }
         }
-        if (needsConnection) TextButton(onClick = onSettings) { Text("Connect your AI provider") }
-        Spacer(Modifier.height(Design.medium))
+        if (needsConnection) {
+            Spacer(Modifier.height(Design.medium))
+            TextButton(onClick = onSettings) { Text("Connect your AI provider") }
+        }
+        Spacer(Modifier.height(Design.large))
     }
 }
+
+/** Compact 2×2 suggestion tile: icon badge top-left, label bottom-left, ↗ bottom-right. */
+@Composable
+private fun SuggestionCard(icon: ImageVector, label: String, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    Surface(onClick = onClick, interactionSource = interaction, shape = RoundedCornerShape(16.dp),
+        color = if (pressed) MaterialTheme.colorScheme.surfaceContainerHighest
+            else MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth().height(88.dp)
+            .graphicsLayer { val s = if (pressed) 0.98f else 1f; scaleX = s; scaleY = s }) {
+        Box(Modifier.padding(14.dp)) {
+            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.tertiaryContainer,
+                modifier = Modifier.size(28.dp).align(Alignment.TopStart)) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(icon, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurface)
+                }
+            }
+            Text(label, Modifier.align(Alignment.BottomStart).padding(end = 24.dp),
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Icon(Icons.Outlined.NorthEast, null, Modifier.size(18.dp).align(Alignment.BottomEnd),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** 40dp dark-glass circular icon button with hairline border (guide §A). */
+@Composable
+private fun CircleIconButton(icon: ImageVector, description: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Surface(onClick = onClick, shape = CircleShape, color = MaterialTheme.colorScheme.tertiaryContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier.size(40.dp)) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(icon, description, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurface)
+        }
+    }
+}
+
+/** Fades image edges into the background so artwork blends with the canvas. */
+private fun Modifier.fadeEdges(): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        drawRect(
+            brush = Brush.verticalGradient(
+                0f to Color.Transparent, 0.10f to Color.Black,
+                0.62f to Color.Black, 1f to Color.Transparent
+            ),
+            blendMode = BlendMode.DstIn
+        )
+        drawRect(
+            brush = Brush.horizontalGradient(
+                0f to Color.Transparent, 0.12f to Color.Black,
+                0.88f to Color.Black, 1f to Color.Transparent
+            ),
+            blendMode = BlendMode.DstIn
+        )
+    }
 
 /** Pool of detailed "master prompts" for the "Build something" suggestion chip — a different one fills the composer on every tap. */
 private val buildMasterPrompts = listOf(
@@ -624,7 +713,7 @@ private fun Composer(chat: Conversation, busy: Boolean, reducedMotion: Boolean, 
     val scheme = MaterialTheme.colorScheme
     val tokens = rememberAuroraTokens()
     var composerFocused by remember { mutableStateOf(false) }
-    Column(Modifier.widthIn(max = Design.readingWidth).fillMaxWidth().padding(horizontal = Design.medium, vertical = Design.small), verticalArrangement = Arrangement.spacedBy(Design.small)) {
+    Column(Modifier.widthIn(max = Design.readingWidth).fillMaxWidth().padding(horizontal = 16.dp, vertical = Design.small), verticalArrangement = Arrangement.spacedBy(Design.small)) {
         if (chat.attachments.isNotEmpty()) LazyRow(horizontalArrangement = Arrangement.spacedBy(Design.small)) {
             items(chat.attachments, key = { it.id }) { file -> Box(Modifier.width(240.dp)) { AttachmentLabel(file) { onRemove(file.id) } } }
         }
@@ -652,24 +741,39 @@ private fun Composer(chat: Conversation, busy: Boolean, reducedMotion: Boolean, 
                 }
             }
         }
+        // Matte Graphite composer (guide §A): solid primary pill — pure white in
+        // Graphite — with obsidian text and a circular obsidian mic/send button.
+        // Aurora keeps its glass treatment.
+        val pillContent = if (aurora) scheme.onSurface else scheme.onPrimary
         Surface(shape = if (aurora) Design.auroraComposer else Design.composer,
-            color = if (aurora) scheme.surface.copy(alpha = 0.72f) else MaterialTheme.colorScheme.surfaceContainer,
+            color = if (aurora) scheme.surface.copy(alpha = 0.72f) else scheme.primary,
             border = if (aurora) BorderStroke(1.dp, tokens.glassBorder) else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier
                 .then(if (aurora) Modifier.shadow(if (composerFocused) 16.dp else 0.dp, Design.auroraComposer,
                     ambientColor = tokens.composerGlow, spotColor = tokens.composerGlow) else Modifier)
                 .animateContentSize(animationSpec = tween(if (reducedMotion) 0 else 180))) {
             Row(Modifier.padding(Design.tiny), verticalAlignment = Alignment.Bottom) {
-                IconButton(onClick = onAttach, enabled = !busy && !preparing) { Icon(Icons.Outlined.Add, "Attach a file") }
+                IconButton(onClick = onAttach, enabled = !busy && !preparing,
+                    colors = IconButtonDefaults.iconButtonColors(contentColor = pillContent)) {
+                    Icon(Icons.Outlined.Add, "Attach a file")
+                }
                 BasicTextField(chat.draft, onChange, modifier = Modifier.weight(1f).heightIn(min = Design.touch)
                     .padding(vertical = Design.medium).onFocusChanged { composerFocused = it.isFocused }
                     .semantics { contentDescription = "Message" }, maxLines = 6,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    decorationBox = { inner -> Box { if (chat.draft.isEmpty()) Text("Ask anything", color = MaterialTheme.colorScheme.onSurfaceVariant); inner() } })
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = pillContent),
+                    cursorBrush = SolidColor(pillContent),
+                    decorationBox = { inner -> Box {
+                        if (chat.draft.isEmpty()) Text("Ask anything", color = pillContent.copy(alpha = 0.55f))
+                        inner()
+                    } })
                 if (chat.draft.isBlank() && chat.attachments.isEmpty() && !busy) {
                     if (aurora) Surface(shape = CircleShape, color = scheme.tertiary.copy(alpha = 0.16f)) {
                         IconButton(onClick = onVoice) { Icon(Icons.Outlined.MicNone, "Dictate a message", tint = scheme.tertiary) }
-                    } else IconButton(onClick = onVoice) { Icon(Icons.Outlined.MicNone, "Dictate a message") }
+                    } else Box(Modifier.size(42.dp).clip(CircleShape).background(scheme.onPrimary)
+                        .clickable(onClickLabel = "Dictate a message", role = Role.Button) { onVoice() },
+                        contentAlignment = Alignment.Center) {
+                        Icon(Icons.Outlined.MicNone, "Dictate a message", tint = scheme.primary)
+                    }
                 } else if (aurora) {
                     // Send/stop share one perfect circular container (48dp); no corner morph.
                     val sendEnabled = busy || (!preparing && (chat.draft.isNotBlank() || chat.attachments.isNotEmpty()))
@@ -682,9 +786,14 @@ private fun Composer(chat: Conversation, busy: Boolean, reducedMotion: Boolean, 
                             if (busy) "Stop generating" else "Send message", tint = Color.White)
                     }
                 } else {
-                    FilledIconButton(onClick = if (busy) onStop else onSend,
-                        enabled = busy || (!preparing && (chat.draft.isNotBlank() || chat.attachments.isNotEmpty())), modifier = Modifier.size(Design.touch)) {
-                        Icon(if (busy) Icons.Outlined.Stop else Icons.Outlined.ArrowUpward, if (busy) "Stop generating" else "Send message")
+                    val sendEnabled = busy || (!preparing && (chat.draft.isNotBlank() || chat.attachments.isNotEmpty()))
+                    Box(Modifier.size(42.dp).clip(CircleShape)
+                        .background(scheme.onPrimary.copy(alpha = if (sendEnabled) 1f else 0.4f))
+                        .clickable(enabled = sendEnabled, onClickLabel = if (busy) "Stop generating" else "Send message",
+                            role = Role.Button) { if (busy) onStop() else onSend() },
+                        contentAlignment = Alignment.Center) {
+                        Icon(if (busy) Icons.Outlined.Stop else Icons.Outlined.ArrowUpward,
+                            if (busy) "Stop generating" else "Send message", tint = scheme.primary)
                     }
                 }
             }
