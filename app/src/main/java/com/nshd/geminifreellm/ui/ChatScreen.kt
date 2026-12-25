@@ -151,15 +151,12 @@ private fun executeVoiceAppLaunch(context: android.content.Context, transcript: 
     }
 }
 
-/** Silver reflection depth border for buttons/navigation: a little thicker
- *  than a hairline, top-left edge catching bright light, shading to dark
- *  silver, then a soft reflected glow — machined-metal depth. */
+/** Reference hairline border: faint silver edge, slightly brighter top-left. */
 private fun silverBorderBrush(): Brush = Brush.linearGradient(listOf(
-    Color(0xFFF7F9FC),
-    Color(0xFFC3CAD8).copy(alpha = 0.85f),
-    Color(0xFF565E6E).copy(alpha = 0.75f),
-    Color(0xFFE8ECF3).copy(alpha = 0.90f),
-    Color(0xFF8E97AC).copy(alpha = 0.65f)
+    Color.White.copy(alpha = 0.16f),
+    Color.White.copy(alpha = 0.08f),
+    Color.White.copy(alpha = 0.05f),
+    Color.White.copy(alpha = 0.11f)
 ))
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -260,7 +257,7 @@ private fun ChatWorkspace(state: ChatViewModel.State, vm: ChatViewModel, onSetti
                 verticalAlignment = Alignment.CenterVertically) {
                 Surface(onClick = { scope.launch { drawer.open() } }, shape = CircleShape,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
-                    border = BorderStroke(1.5.dp, silverBorderBrush()), modifier = Modifier.size(40.dp)) {
+                    border = BorderStroke(1.dp, silverBorderBrush()), modifier = Modifier.size(40.dp)) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(Icons.Outlined.Menu, "Open chat history", Modifier.size(20.dp),
                             tint = MaterialTheme.colorScheme.onSurface)
@@ -269,7 +266,7 @@ private fun ChatWorkspace(state: ChatViewModel.State, vm: ChatViewModel, onSetti
                 Spacer(Modifier.weight(1f))
                 Surface(onClick = { models = true }, shape = CircleShape,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
-                    border = BorderStroke(1.5.dp, silverBorderBrush()),
+                    border = BorderStroke(1.dp, silverBorderBrush()),
                     modifier = Modifier.widthIn(max = 230.dp)) {
                     Column(Modifier.padding(horizontal = 18.dp, vertical = 7.dp),
                         horizontalAlignment = Alignment.CenterHorizontally) {
@@ -287,7 +284,7 @@ private fun ChatWorkspace(state: ChatViewModel.State, vm: ChatViewModel, onSetti
                 Spacer(Modifier.weight(1f))
                 Surface(onClick = onSettings, shape = CircleShape,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
-                    border = BorderStroke(1.5.dp, silverBorderBrush()), modifier = Modifier.size(40.dp)) {
+                    border = BorderStroke(1.dp, silverBorderBrush()), modifier = Modifier.size(40.dp)) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(Icons.Outlined.Settings, "Settings", Modifier.size(20.dp),
                             tint = MaterialTheme.colorScheme.onSurface)
@@ -441,30 +438,10 @@ private fun HistoryRow(chat: Conversation, active: String, select: () -> Unit, p
 private fun WelcomeState(onPrompt: (String) -> Unit, onSettings: () -> Unit, needsConnection: Boolean, modifier: Modifier) {
     Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(76.dp))
-        // Owner-supplied liquid-chrome orb at reference size (~80% of screen
-        // width). Grading: silver ambient glow into the canvas, double metallic
-        // rim (sweep-gradient outer + hairline inner), top sheen, bottom melt.
-        Box(Modifier.size(348.dp), contentAlignment = Alignment.Center) {
-            Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(
-                Color(0xFFC7CEDD).copy(alpha = 0.08f),
-                Color(0xFF8E97AC).copy(alpha = 0.03f),
-                Color.Transparent
-            ))))
-            Box(Modifier.size(325.dp).clip(CircleShape)) {
-                Image(painterResource(R.drawable.orb_hero), "FreeLLM orb",
-                    modifier = Modifier.fillMaxSize().graphicsLayer {
-                        scaleX = 1.32f; scaleY = 1.32f; translationY = -14f
-                    }, contentScale = ContentScale.Crop)
-                // Top-left light sheen for reflective depth.
-                Box(Modifier.fillMaxSize().background(Brush.linearGradient(
-                    listOf(Color.White.copy(alpha = 0.20f), Color.Transparent),
-                    start = Offset(0f, 0f), end = Offset(420f, 520f))))
-                // Bottom melt into the canvas, like the reference.
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                    0.68f to Color.Transparent,
-                    1f to MaterialTheme.colorScheme.background.copy(alpha = 0.92f))))
-            }
-        }
+        // Owner-supplied liquid-chrome orb, exact reference: no border, no
+        // disc — image edges fade straight into the canvas.
+        Image(painterResource(R.drawable.orb_hero), "FreeLLM orb",
+            modifier = Modifier.size(325.dp).fadeEdges(), contentScale = ContentScale.Crop)
         Spacer(Modifier.height(14.dp))
         Text("What can I help with?", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
         Spacer(Modifier.height(6.dp))
@@ -513,7 +490,7 @@ private fun SuggestionCard(icon: ImageVector, label: String, onClick: () -> Unit
     Surface(onClick = onClick, interactionSource = interaction, shape = RoundedCornerShape(16.dp),
         color = if (pressed) MaterialTheme.colorScheme.surfaceContainerHighest
             else MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.5.dp, silverBorderBrush()),
+        border = BorderStroke(1.dp, silverBorderBrush()),
         modifier = Modifier.fillMaxWidth().height(88.dp)
             .graphicsLayer { val s = if (pressed) 0.98f else 1f; scaleX = s; scaleY = s }) {
         Box(Modifier.padding(14.dp)) {
@@ -532,6 +509,27 @@ private fun SuggestionCard(icon: ImageVector, label: String, onClick: () -> Unit
     }
 }
 
+
+/** Fades image edges into the background so artwork blends with the canvas. */
+private fun Modifier.fadeEdges(): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        drawRect(
+            brush = Brush.verticalGradient(
+                0f to Color.Transparent, 0.08f to Color.Black,
+                0.70f to Color.Black, 1f to Color.Transparent
+            ),
+            blendMode = BlendMode.DstIn
+        )
+        drawRect(
+            brush = Brush.horizontalGradient(
+                0f to Color.Transparent, 0.10f to Color.Black,
+                0.90f to Color.Black, 1f to Color.Transparent
+            ),
+            blendMode = BlendMode.DstIn
+        )
+    }
 
 /** Pool of detailed "master prompts" for the "Build something" suggestion chip — a different one fills the composer on every tap. */
 private val buildMasterPrompts = listOf(
@@ -778,7 +776,7 @@ private fun Composer(chat: Conversation, busy: Boolean, reducedMotion: Boolean, 
         val pillContent = if (aurora) scheme.onSurface else scheme.onPrimary
         Surface(shape = if (aurora) Design.auroraComposer else Design.composer,
             color = if (aurora) scheme.surface.copy(alpha = 0.72f) else scheme.primary,
-            border = if (aurora) BorderStroke(1.dp, tokens.glassBorder) else BorderStroke(1.5.dp, silverBorderBrush()),
+            border = if (aurora) BorderStroke(1.dp, tokens.glassBorder) else BorderStroke(1.dp, silverBorderBrush()),
             modifier = Modifier
                 .then(if (aurora) Modifier.shadow(if (composerFocused) 16.dp else 0.dp, Design.auroraComposer,
                     ambientColor = tokens.composerGlow, spotColor = tokens.composerGlow) else Modifier)
