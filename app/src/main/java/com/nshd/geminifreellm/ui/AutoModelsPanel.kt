@@ -1,6 +1,8 @@
 package com.nshd.geminifreellm.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -10,6 +12,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.nshd.geminifreellm.ChatViewModel
 import com.nshd.geminifreellm.data.AutoRouter
 import com.nshd.geminifreellm.data.FreeLlmApiClient
@@ -31,13 +37,16 @@ fun ColumnScope.AutoModelsPanel(state: ChatViewModel.State, vm: ChatViewModel, o
     LazyColumn(Modifier.weight(1f).semantics { contentDescription = "Auto model pool" },
         contentPadding = PaddingValues(Design.page), verticalArrangement = Arrangement.spacedBy(Design.small)) {
         item {
-            Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(Design.medium), verticalArrangement = Arrangement.spacedBy(Design.small)) {
+            Surface(shape = Design.card, color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(Design.medium), verticalArrangement = Arrangement.spacedBy(Design.small)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("Auto", style = MaterialTheme.typography.headlineSmall)
                         Text("All configured providers", style = MaterialTheme.typography.bodySmall)
                     }
                     Switch(checked = state.settings.autoRouting, enabled = !saving && state.generatingId == null,
+                        colors = graphiteSwitchColors(),
                         modifier = Modifier.semantics { contentDescription = "Global Auto mode" },
                         onCheckedChange = { enabled -> scope.launch { saving = true; vm.setAutoEnabled(enabled); saving = false } })
                 }
@@ -49,29 +58,47 @@ fun ColumnScope.AutoModelsPanel(state: ChatViewModel.State, vm: ChatViewModel, o
                 if (state.autoChecking) LinearProgressIndicator(Modifier.fillMaxWidth())
                 else if (state.settings.autoRouting) TextButton(enabled = state.generatingId == null && state.checking.isEmpty(), onClick = vm::checkAutoModels) { Text("Recheck availability") }
                 if (state.settings.autoRouting) TextButton(onClick = onDismiss) { Text("Back to chat") }
-            } }
+                }
+            }
         }
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Provider pool", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                TextButton(enabled = !state.autoChecking && state.catalogs.values.none { it.loading }, onClick = { vm.refreshAutoCatalogs(true) }) { Text("Refresh models") }
+                Surface(onClick = { vm.refreshAutoCatalogs(true) }, shape = CircleShape,
+                    enabled = !state.autoChecking && state.catalogs.values.none { it.loading },
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                    Text("Refresh models", Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                        color = MaterialTheme.colorScheme.onSurface)
+                }
             }
         }
         items(state.settings.profiles, key = { "profile/${it.id}" }) { profile ->
             val catalog = state.catalogs[profile.provider]
-            Column {
+            Surface(shape = Design.card, color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(horizontal = Design.medium, vertical = Design.small)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(profile.provider.label, Modifier.weight(1f))
+                    Text(profile.provider.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                     Switch(profile.provider !in state.settings.autoExcluded, enabled = !state.autoChecking,
+                        colors = graphiteSwitchColors(),
                         onCheckedChange = { enabled -> scope.launch { vm.setAutoProvider(profile.provider, enabled) } })
                 }
                 if (catalog?.loading == true) Text("Discovering models…", style = MaterialTheme.typography.bodySmall)
                 val issue = FreeLlmApiClient.validate(profile, requireModel = false) ?: catalog?.error
                 issue?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
+            }
         }
         item {
-            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Search all models and providers") })
+            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, shape = CircleShape,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    focusedBorderColor = MaterialTheme.colorScheme.outline,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant),
+                label = { Text("Search all models and providers") })
             Text("Usable means a recent request succeeded; access can change. Unchecked models have not been verified. Account quota and free-tier expiry are not assumed.", style = MaterialTheme.typography.bodySmall)
         }
         if (filtered.isEmpty()) item { Text("No models found. Configure a provider in Settings or refresh its catalog.") }
@@ -92,10 +119,11 @@ fun ColumnScope.AutoModelsPanel(state: ChatViewModel.State, vm: ChatViewModel, o
                 now - access.checkedAt < AutoRouter.cooldown(access.state) -> "${access.state.label} · cooling down"
                 else -> "${access.state.label} · eligible to recheck"
             }
-            Surface(shape = Design.card, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            Surface(shape = Design.card, color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                 Column(Modifier.fillMaxWidth().padding(Design.medium)) {
-                    Text(profile.model, style = MaterialTheme.typography.titleSmall)
-                    Text(profile.provider.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    Text(profile.model, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, fontSize = 13.sp))
+                    Text(profile.provider.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(status, style = MaterialTheme.typography.bodySmall)
                     access?.takeIf { it.latencyMs > 0 }?.let { Text("Last response: %.1fs".format(it.latencyMs / 1000.0), style = MaterialTheme.typography.labelSmall) }
                     access?.let { Text("Checked ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it.checkedAt))}", style = MaterialTheme.typography.labelSmall) }

@@ -310,19 +310,54 @@ private fun HistoryDrawer(state: ChatViewModel.State, vm: ChatViewModel, onClose
         }
     }
     ModalDrawerSheet(modifier = Modifier.widthIn(max = 340.dp).imePadding(), drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Row(Modifier.fillMaxWidth().padding(Design.page), verticalAlignment = Alignment.CenterVertically) {
+        // Matte Graphite drawer (guide §D): header + circular close, white New chat
+        // pill, search pill, segmented Chats/Archived, hairline-separated rows.
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically) {
             Text("FreeLLM AI", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, "Close history") }
+            Surface(onClick = onClose, shape = CircleShape, color = MaterialTheme.colorScheme.tertiaryContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.size(36.dp)) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Outlined.Close, "Close history", Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.onSurface)
+                }
+            }
         }
-        FilledTonalButton(onClick = { vm.newChat(); onClose() }, modifier = Modifier.fillMaxWidth().padding(horizontal = Design.page)) {
-            Icon(Icons.Outlined.Edit, null); Spacer(Modifier.width(Design.small)); Text("New chat")
+        Button(onClick = { vm.newChat(); onClose() }, shape = CircleShape,
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(48.dp)) {
+            Icon(Icons.Outlined.Edit, null, Modifier.size(18.dp)); Spacer(Modifier.width(Design.small))
+            Text("New chat", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium))
         }
-        OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth().padding(Design.page), singleLine = true,
-            placeholder = { Text("Search your chats") }, leadingIcon = { Icon(Icons.Outlined.Search, null) }, shape = Design.card,
+        OutlinedTextField(query, { query = it },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), singleLine = true,
+            placeholder = { Text("Search your chats", color = MaterialTheme.colorScheme.onSurfaceVariant) },
+            leadingIcon = { Icon(Icons.Outlined.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+            shape = CircleShape,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                focusedBorderColor = MaterialTheme.colorScheme.outline,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant),
             trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Close, "Clear search") } })
-        Row(Modifier.padding(horizontal = Design.page), horizontalArrangement = Arrangement.spacedBy(Design.small)) {
-            FilterChip(selected = !archived, onClick = { archived = false }, label = { Text("Chats") })
-            FilterChip(selected = archived, onClick = { archived = true }, label = { Text("Archived") })
+        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOf(false to "Chats", true to "Archived").forEach { (value, label) ->
+                    val selected = archived == value
+                    Surface(onClick = { archived = value }, shape = CircleShape,
+                        color = if (selected) MaterialTheme.colorScheme.tertiaryContainer else Color.Transparent,
+                        modifier = Modifier.weight(1f).height(36.dp)) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(label, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                color = if (selected) MaterialTheme.colorScheme.onSurface
+                                    else MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(Design.medium), verticalArrangement = Arrangement.spacedBy(Design.tiny)) {
             if (filtered.isEmpty()) item {
@@ -331,24 +366,32 @@ private fun HistoryDrawer(state: ChatViewModel.State, vm: ChatViewModel, onClose
             }
             val pinned = filtered.filter { it.pinned }
             val recent = filtered.filterNot { it.pinned }
-            if (pinned.isNotEmpty()) item { Text("Pinned", Modifier.padding(Design.medium).semantics { heading() }, style = MaterialTheme.typography.labelLarge) }
+            if (pinned.isNotEmpty()) item { Text("Pinned", Modifier.padding(horizontal = Design.medium, vertical = Design.small).semantics { heading() }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             items(pinned, key = { it.id }) { chat -> HistoryRow(chat, state.activeId, { vm.select(chat.id); onClose() }, { vm.pin(chat.id) }, { vm.archive(chat.id) }, { rename = chat }, { delete = chat }) }
-            if (recent.isNotEmpty()) item { Text(if (archived) "Archived" else "Recent", Modifier.padding(Design.medium).semantics { heading() }, style = MaterialTheme.typography.labelLarge) }
+            if (recent.isNotEmpty()) item { Text(if (archived) "Archived" else "Recent", Modifier.padding(horizontal = Design.medium, vertical = Design.small).semantics { heading() }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             items(recent, key = { it.id }) { chat -> HistoryRow(chat, state.activeId, { vm.select(chat.id); onClose() }, { vm.pin(chat.id) }, { vm.archive(chat.id) }, { rename = chat }, { delete = chat }) }
         }
         // Chat actions live here now that the top bar follows the guide's 3-element layout.
         ListItem(headlineContent = { Text("Coding canvas") },
-            leadingContent = { Icon(Icons.Outlined.Code, null) }, modifier = Modifier.clickable(onClick = onCanvas),
+            leadingContent = { Surface(shape = CircleShape, color = MaterialTheme.colorScheme.tertiaryContainer,
+                modifier = Modifier.size(36.dp)) { Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Code, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurface) } } }, modifier = Modifier.clickable(onClick = onCanvas),
             colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow))
         ListItem(headlineContent = { Text("Create image or video") },
-            leadingContent = { Icon(Icons.Outlined.Palette, null) }, modifier = Modifier.clickable(onClick = onMedia),
+            leadingContent = { Surface(shape = CircleShape, color = MaterialTheme.colorScheme.tertiaryContainer,
+                modifier = Modifier.size(36.dp)) { Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Palette, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurface) } } }, modifier = Modifier.clickable(onClick = onMedia),
             colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow))
         ListItem(headlineContent = { Text("Share conversation") },
-            leadingContent = { Icon(Icons.Outlined.Share, null) },
+            leadingContent = { Surface(shape = CircleShape, color = MaterialTheme.colorScheme.tertiaryContainer,
+                modifier = Modifier.size(36.dp)) { Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Share, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurface) } } },
             modifier = Modifier.clickable(enabled = state.active?.messages?.isNotEmpty() == true, onClick = onShare),
             colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow))
         ListItem(headlineContent = { Text("Settings") }, supportingContent = { Text("Providers, appearance & privacy") },
-            leadingContent = { Icon(Icons.Outlined.Settings, null) }, modifier = Modifier.clickable(onClick = onSettings),
+            leadingContent = { Surface(shape = CircleShape, color = MaterialTheme.colorScheme.tertiaryContainer,
+                modifier = Modifier.size(36.dp)) { Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Settings, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurface) } } }, modifier = Modifier.clickable(onClick = onSettings),
             colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow))
         Text("FreeLLM AI · ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
             modifier = Modifier.padding(horizontal = Design.page, vertical = Design.small),
@@ -373,12 +416,15 @@ private fun HistoryDrawer(state: ChatViewModel.State, vm: ChatViewModel, onClose
 @Composable
 private fun HistoryRow(chat: Conversation, active: String, select: () -> Unit, pin: () -> Unit, archive: () -> Unit, rename: () -> Unit, delete: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
-    Surface(onClick = select, shape = Design.card, color = if (chat.id == active) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+    // Active row: graphite activeRow fill, 12dp radius (guide §D).
+    Surface(onClick = select, shape = RoundedCornerShape(12.dp),
+        color = if (chat.id == active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
         modifier = Modifier.fillMaxWidth().semantics { selected = chat.id == active }) {
         Row(Modifier.padding(start = Design.medium), verticalAlignment = Alignment.CenterVertically) {
-            Icon(if (chat.pinned) Icons.Outlined.PushPin else Icons.Outlined.ChatBubbleOutline, null, Modifier.size(20.dp))
-            Column(Modifier.weight(1f).padding(horizontal = Design.medium, vertical = Design.small)) {
-                Text(chat.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+            Icon(if (chat.pinned) Icons.Outlined.PushPin else Icons.Outlined.ChatBubbleOutline, null,
+                Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(Modifier.weight(1f).padding(horizontal = Design.medium, vertical = 10.dp)) {
+                Text(chat.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
                 Text(if (chat.draft.isNotBlank()) "Draft · ${chat.draft}" else chat.messages.lastOrNull { it.role != ChatMessage.Role.ERROR }?.text.orEmpty().ifBlank { "New conversation" },
                     maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -561,7 +607,7 @@ private fun ConversationMessages(chat: Conversation, busy: Boolean, vm: ChatView
         if (follow && !dragging && chat.messages.isNotEmpty()) { withFrameNanos { }; scrollToLatest() }
     }
     Box(Modifier.widthIn(max = Design.readingWidth).fillMaxSize()) {
-        LazyColumn(state = list, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(Design.page), verticalArrangement = Arrangement.spacedBy(if (aurora) 14.dp else if (settings.compactSpacing) Design.medium else Design.page)) {
+        LazyColumn(state = list, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = Design.page), verticalArrangement = Arrangement.spacedBy(if (aurora) 14.dp else if (settings.compactSpacing) Design.medium else Design.page)) {
             itemsIndexed(chat.messages, key = { _, it -> it.id }, contentType = { _, it -> it.role }) { index, message ->
                 val rowBusy = busy && message == chat.messages.lastOrNull()
                 val rowCanRetry = !busy && message == chat.messages.lastOrNull() && message.role != ChatMessage.Role.USER
@@ -641,30 +687,33 @@ private fun MessageRow(message: ChatMessage, generating: Boolean, canRetry: Bool
     val error = message.role == ChatMessage.Role.ERROR
     LaunchedEffect(copied) { if (copied) { delay(1800); copied = false } }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (user) Alignment.End else Alignment.Start) {
-        // ChatGPT-like restraint: only name the model when we actually know it.
-        if (!user && !error && message.model.isNotBlank()) Text(message.model, style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = Design.small))
-        Surface(
-            color = when {
-                error -> MaterialTheme.colorScheme.errorContainer
-                user -> MaterialTheme.colorScheme.primaryContainer
-                else -> MaterialTheme.colorScheme.surfaceContainerLow
-            },
-            shape = if (user) RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 6.dp, bottomEnd = 20.dp) else Design.card,
-            border = if (user) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+        // Matte Graphite active chat (guide §E): user = right dark pill with
+        // hairline; AI = borderless prose on the canvas with a small avatar.
+        if (!user && !error) Row(verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Design.small), modifier = Modifier.padding(bottom = Design.small)) {
+            Image(painterResource(R.drawable.orb_hero), null,
+                modifier = Modifier.size(24.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+            if (message.model.isNotBlank()) Text(message.model, style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (user || error) Surface(
+            color = if (error) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer,
+            shape = if (user) RoundedCornerShape(20.dp) else Design.card,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = if (user) Modifier.widthIn(max = 580.dp) else Modifier.fillMaxWidth()
         ) {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(Design.small)) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(Design.small)) {
                 message.attachments.forEach { file -> AttachmentLabel(file) }
-                when {
-                    error -> Text(message.text, color = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                    message.text.isEmpty() && generating -> ThinkingIndicator()
-                    user -> SelectionContainer { Text(message.text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimaryContainer) }
-                    else -> StreamingContent(message.text, generating, onCanvas,
-                        onToggleChecklist = onToggleChecklist, checklistEnabled = !generating)
-                }
-                if (!generating && message.interrupted) Text("Reply incomplete", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (error) Text(message.text, color = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                else SelectionContainer { Text(message.text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimaryContainer) }
             }
+        } else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Design.small)) {
+            message.attachments.forEach { file -> AttachmentLabel(file) }
+            if (message.text.isEmpty() && generating) ThinkingIndicator()
+            else StreamingContent(message.text, generating, onCanvas,
+                onToggleChecklist = onToggleChecklist, checklistEnabled = !generating)
+            if (!generating && message.interrupted) Text("Reply incomplete", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (!generating) Row(verticalAlignment = Alignment.CenterVertically) {
             // Quiet action row, same 45% alpha treatment as the Aurora style.

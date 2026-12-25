@@ -33,7 +33,7 @@ object Design {
     val touch = 48.dp
     val icon = 24.dp
     val readingWidth = 760.dp
-    val card = RoundedCornerShape(18.dp)
+    val card = RoundedCornerShape(16.dp)
     val composer = RoundedCornerShape(28.dp)
     val auroraBubble = RoundedCornerShape(22.dp)
     val auroraComposer = RoundedCornerShape(30.dp)
@@ -267,3 +267,17 @@ fun rememberAuroraTokens(): AuroraTokens {
         )
     }
 }
+
+/**
+ * Matte Graphite switch (guide §B): ON = white track, dark knob;
+ * OFF = dark track, muted knob. Role-based so every theme stays coherent.
+ */
+@Composable
+fun graphiteSwitchColors(): SwitchColors = SwitchDefaults.colors(
+    checkedTrackColor = MaterialTheme.colorScheme.primary,
+    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+    checkedBorderColor = MaterialTheme.colorScheme.primary,
+    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+    uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    uncheckedBorderColor = MaterialTheme.colorScheme.outlineVariant
+)

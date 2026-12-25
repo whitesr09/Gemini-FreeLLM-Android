@@ -1,7 +1,11 @@
 package com.nshd.geminifreellm.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -17,7 +21,12 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import com.nshd.geminifreellm.ChatViewModel
 import com.nshd.geminifreellm.model.*
@@ -63,7 +72,13 @@ fun ModelPicker(state: ChatViewModel.State, vm: ChatViewModel, onDismiss: () -> 
     }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        dragHandle = {
+            Box(Modifier.padding(top = 10.dp, bottom = 4.dp).size(width = 36.dp, height = 4.dp)
+                .clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest))
+        }
     ) {
         Column(
             Modifier.fillMaxWidth().fillMaxHeight(0.94f).imePadding()
@@ -74,21 +89,58 @@ fun ModelPicker(state: ChatViewModel.State, vm: ChatViewModel, onDismiss: () -> 
                     Text("Choose your AI", style = MaterialTheme.typography.titleLarge)
                     Text("Switch models and keep this conversation", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                IconButton(onClick = onDismiss) { Icon(Icons.Outlined.Close, "Close model picker") }
+                Surface(onClick = onDismiss, shape = CircleShape, color = MaterialTheme.colorScheme.tertiaryContainer,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.size(36.dp)) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Outlined.Close, "Close model picker", Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.onSurface)
+                    }
+                }
             }
-            Row(Modifier.fillMaxWidth().padding(horizontal = Design.page), horizontalArrangement = Arrangement.spacedBy(Design.small)) {
-                FilterChip(autoTab, { autoTab = true }, label = { Text("Auto · all providers") })
-                FilterChip(!autoTab, { autoTab = false }, label = { Text("Manual selection") })
+            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Design.page)) {
+                Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf(true to "Auto · all providers", false to "Manual selection").forEach { (value, label) ->
+                        val selected = autoTab == value
+                        Surface(onClick = { autoTab = value }, shape = CircleShape,
+                            color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                            modifier = Modifier.weight(1f).height(38.dp)) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                    color = if (selected) MaterialTheme.colorScheme.onPrimary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
             }
             if (autoTab) AutoModelsPanel(state, vm, onDismiss)
             else {
             OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = Design.page, vertical = Design.small),
-                placeholder = { Text("Search models in expanded provider") }, singleLine = true, shape = Design.card,
-                leadingIcon = { Icon(Icons.Outlined.Search, null) }, trailingIcon = {
+                placeholder = { Text("Search models in expanded provider", color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                singleLine = true, shape = CircleShape,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    focusedBorderColor = MaterialTheme.colorScheme.outline,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant),
+                leadingIcon = { Icon(Icons.Outlined.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }, trailingIcon = {
                     if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Close, "Clear model search") }
                 })
             Row(Modifier.padding(horizontal = Design.page), verticalAlignment = Alignment.CenterVertically) {
-                FilterChip(favoritesOnly, { favoritesOnly = !favoritesOnly }, label = { Text("Favorites") }, leadingIcon = { Icon(Icons.Outlined.StarOutline, null, Modifier.size(18.dp)) })
+                Surface(onClick = { favoritesOnly = !favoritesOnly }, shape = CircleShape,
+                    color = if (favoritesOnly) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                    Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(if (favoritesOnly) Icons.Outlined.Star else Icons.Outlined.StarOutline, null, Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.onSurface)
+                        Text("Favorites", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                            color = MaterialTheme.colorScheme.onSurface)
+                    }
+                }
                 Spacer(Modifier.width(Design.small))
                 Text("Catalog ≠ account quota", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -103,7 +155,8 @@ fun ModelPicker(state: ChatViewModel.State, vm: ChatViewModel, onDismiss: () -> 
                         ?: ProviderProfile(provider)
                     val catalog = state.catalogs[provider] ?: ModelCatalog()
                     item(key = provider.name) {
-                        Surface(shape = Design.card, color = if (open) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow) {
+                        Surface(shape = Design.card, color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            border = BorderStroke(1.dp, if (open) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant)) {
                             Row(Modifier.fillMaxWidth().clickable { expanded = if (open) "" else provider.name }.padding(Design.medium)
                                 .semantics { stateDescription = if (open) "Expanded" else "Collapsed" }, verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
@@ -133,7 +186,8 @@ fun ModelPicker(state: ChatViewModel.State, vm: ChatViewModel, onDismiss: () -> 
                                             Surface(
                                                 shape = Design.card,
                                                 color = if (isActiveConnection) MaterialTheme.colorScheme.secondaryContainer
-                                                    else MaterialTheme.colorScheme.surfaceContainerLow,
+                                                    else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                                 modifier = Modifier.fillMaxWidth().padding(top = Design.tiny)
                                             ) {
                                                 Row(Modifier.fillMaxWidth().padding(Design.medium),
@@ -152,7 +206,12 @@ fun ModelPicker(state: ChatViewModel.State, vm: ChatViewModel, onDismiss: () -> 
                                                     if (isActiveConnection) {
                                                         Text("Active", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                                                     } else {
-                                                        TextButton(enabled = !selecting, onClick = {
+                                                        Button(enabled = !selecting, shape = CircleShape,
+                                                            colors = ButtonDefaults.buttonColors(
+                                                                containerColor = MaterialTheme.colorScheme.primary,
+                                                                contentColor = MaterialTheme.colorScheme.onPrimary),
+                                                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 6.dp),
+                                                            onClick = {
                                                             scope.launch {
                                                                 selecting = true
                                                                 if (vm.selectProfile(connection.id)) {
@@ -171,7 +230,8 @@ fun ModelPicker(state: ChatViewModel.State, vm: ChatViewModel, onDismiss: () -> 
                                 }
                                 if (state.settings.profiles.any { it.provider == provider }) Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text("Allow in Auto", Modifier.weight(1f))
-                                    Switch(provider !in state.settings.autoExcluded, { enabled -> scope.launch { vm.setAutoProvider(provider, enabled) } })
+                                    Switch(provider !in state.settings.autoExcluded, { enabled -> scope.launch { vm.setAutoProvider(provider, enabled) } },
+                                        colors = graphiteSwitchColors())
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(Design.small)) {
                                     TextButton(onClick = { vm.loadCatalog(provider, true) }, enabled = !catalog.loading) { Icon(Icons.Outlined.Refresh, null, Modifier.size(18.dp)); Text("Refresh") }
@@ -195,11 +255,14 @@ fun ModelPicker(state: ChatViewModel.State, vm: ChatViewModel, onDismiss: () -> 
                             val key = modelKey(provider, model.id)
                             val active = !state.settings.autoRouting && state.settings.selected == provider && profile.model == model.id
                             val access = state.access[key]
-                            Surface(shape = Design.card, color = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow) {
+                            Surface(shape = Design.card,
+                                color = if (active) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                border = BorderStroke(1.dp, if (active) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant)) {
                                 Column(Modifier.fillMaxWidth().clickable(enabled = !selecting) { select(provider, model.id) }
                                     .padding(Design.medium).semantics { selected = active }) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(model.id, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                        Text(model.id, Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, fontSize = 13.sp))
                                         if (active) Icon(Icons.Outlined.Check, "Selected model", Modifier.size(20.dp))
                                         IconButton(onClick = { vm.favorite(provider, model.id) }) {
                                             Icon(if (key in state.settings.favorites) Icons.Outlined.Star else Icons.Outlined.StarOutline,

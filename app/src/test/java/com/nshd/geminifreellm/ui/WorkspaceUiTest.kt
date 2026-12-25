@@ -233,8 +233,8 @@ class WorkspaceUiTest {
     @Test fun diagnosticsPreparesRedactedReportWithoutSending() {
         ready()
         compose.runOnIdle { (compose.activity.application as FreeLlmApplication).diagnostics.record("Storage", error = IllegalStateException("synthetic-private-message")) }
-        compose.onNodeWithContentDescription("Chat options").performClick()
-        compose.onNode(hasText("Settings") and hasAnyAncestor(isPopup())).performClick()
+        compose.onNodeWithContentDescription("Open chat history").performClick()
+        compose.onNodeWithText("Settings").performClick()
         compose.onNodeWithContentDescription("About settings, collapsed").performScrollTo().performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Error log & AI troubleshooting").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Error log & AI troubleshooting").performScrollTo().performClick()
@@ -257,7 +257,7 @@ class WorkspaceUiTest {
                     server.url("/v1").toString(), "synthetic-test", "model-a")), selected = Provider.CUSTOM)) }
             }
             compose.waitUntil(10_000) { compose.onAllNodesWithText("model-a").fetchSemanticsNodes().isNotEmpty() }
-            compose.onNodeWithContentDescription("Chat options").performClick()
+            compose.onNodeWithContentDescription("Open chat history").performClick()
             compose.onNodeWithText("Create image or video").performClick()
             compose.onNodeWithText("Image model ID").performTextInput("image-test")
             compose.onNodeWithText("Describe your creation").performTextInput("A blue dot")
