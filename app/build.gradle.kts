@@ -160,6 +160,34 @@ android.sourceSets.getByName("main").res.srcDir(layout.buildDirectory.dir("gener
 tasks.named("preBuild").configure { dependsOn(generateSocialIcons) }
 generateSocialIcons.configure { mustRunAfter("clean") }
 
+// Inter font (Matte Graphite redesign) uses the same base64-parts trick:
+// app/font-src/inter_<weight>.part*.b64 decode to TTFs in the generated font res dir.
+val generateFonts by tasks.registering {
+    val fontSrcDir = file("font-src")
+    val outDir = layout.buildDirectory.dir("generated/res/fonts/font")
+    inputs.files(fileTree(fontSrcDir) { include("inter_*.part*.b64") })
+    outputs.dir(outDir)
+    doLast {
+        val names = listOf("regular", "medium", "semibold")
+        names.forEach { name ->
+            val generated = outDir.get().asFile.resolve("inter_${name}.ttf")
+            if (generated.exists()) return@forEach
+            val parts = fontSrcDir.listFiles { f -> f.name.matches(Regex("inter_${name}\\.part\\d+\\.b64")) }
+                ?.sortedBy { it.name }.orEmpty()
+            if (parts.isNotEmpty()) {
+                val encoded = parts.joinToString("") { it.readText().trim() }
+                generated.apply {
+                    parentFile.mkdirs()
+                    writeBytes(Base64.getDecoder().decode(encoded))
+                }
+            }
+        }
+    }
+}
+android.sourceSets.getByName("main").res.srcDir(layout.buildDirectory.dir("generated/res/fonts"))
+tasks.named("preBuild").configure { dependsOn(generateFonts) }
+generateFonts.configure { mustRunAfter("clean") }
+
 kotlin {
     jvmToolchain(17)
 }

@@ -350,6 +350,7 @@ fun SettingsScreen(settings: AppSettings, onTestConnection: suspend (ProviderPro
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Design.small)) {
                         ThemeMode.entries.forEach { mode ->
                             val previewColor = when (mode) {
+                                ThemeMode.GRAPHITE -> Color(0xFF121317)
                                 ThemeMode.SYSTEM -> Color(0xFF64748B)
                                 ThemeMode.LIGHT -> Color(0xFF176B87)
                                 ThemeMode.DARK -> Color(0xFF8BD8F0)

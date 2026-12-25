@@ -109,7 +109,7 @@ enum class ChatStyle(val label: String) { CLASSIC("Classic"), AURORA("Aurora") }
 data class AppSettings(
     val profiles: List<ProviderProfile> = listOf(ProviderProfile()),
     val selected: Provider = Provider.FREELLM,
-    val theme: String = "LIGHT",
+    val theme: String = "GRAPHITE",
     val chatStyle: String = "CLASSIC",
     val reducedMotion: Boolean = false,
     val showTimestamps: Boolean = false,

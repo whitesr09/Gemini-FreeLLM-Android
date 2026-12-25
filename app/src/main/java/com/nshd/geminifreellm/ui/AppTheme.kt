@@ -12,10 +12,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.activity.compose.LocalActivity
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import com.nshd.geminifreellm.R
 
 /**
  * Shared design tokens. Keep layout and interaction dimensions centralized so
@@ -39,9 +42,69 @@ object Design {
 }
 
 enum class ThemeMode(val label: String) {
+    GRAPHITE("Matte Graphite"),
     SYSTEM("System"), LIGHT("Blue Light"), DARK("Blue Dark"), AMOLED("AMOLED"),
     VIOLET("Classic Violet"), CHATGPT("ChatGPT")
 }
+
+/**
+ * Matte Graphite design tokens (UI Redesign Guide v1.0) — single source of truth
+ * for the graphite palette. Screens should prefer MaterialTheme.colorScheme roles
+ * (mapped from these tokens in [GraphiteColors]) so other themes keep working;
+ * reach for these directly only where the guide names an exact surface.
+ */
+object Graphite {
+    val canvas = Color(0xFF121317)
+    val drawer = Color(0xFF14151A)
+    val sheet = Color(0xFF16171C)
+    val card = Color(0xFF1B1C22)
+    val cardHover = Color(0xFF22242C)
+    val activeRow = Color(0xFF1D1F26)
+    val code = Color(0xFF111116)
+    val badge = Color(0xFF262830)
+    val userPill = Color(0xFF1E2028)
+    val hairline = Color.White.copy(alpha = 0.08f)
+    val hairlineStrong = Color.White.copy(alpha = 0.16f)
+    val cta = Color(0xFFFFFFFF)
+    val onCta = Color(0xFF121317)
+    val textPrimary = Color(0xFFF1F2F5)
+    val textSecondary = Color(0xFFD4D4DA)
+    val textMuted = Color(0xFF8E929B)
+    val warning = Color(0xFFF28B82)
+    val amber = Color(0xFFE5A97C)
+}
+
+/** Matte Graphite · High-Contrast Mono: pure white reserved for the primary action. */
+private val GraphiteColors = darkColorScheme(
+    primary = Graphite.cta, onPrimary = Graphite.onCta,
+    primaryContainer = Graphite.activeRow, onPrimaryContainer = Graphite.textPrimary,
+    secondary = Graphite.textSecondary, onSecondary = Graphite.onCta,
+    secondaryContainer = Graphite.cardHover, onSecondaryContainer = Graphite.textPrimary,
+    tertiary = Graphite.textMuted, onTertiary = Graphite.onCta,
+    tertiaryContainer = Graphite.badge, onTertiaryContainer = Graphite.textSecondary,
+    background = Graphite.canvas, onBackground = Graphite.textPrimary,
+    surface = Graphite.canvas, onSurface = Graphite.textPrimary,
+    surfaceVariant = Graphite.card, onSurfaceVariant = Graphite.textMuted,
+    surfaceContainerLowest = Graphite.code,
+    surfaceContainerLow = Graphite.drawer,
+    surfaceContainer = Graphite.sheet,
+    surfaceContainerHigh = Graphite.card,
+    surfaceContainerHighest = Graphite.cardHover,
+    outline = Graphite.hairlineStrong, outlineVariant = Graphite.hairline,
+    error = Graphite.warning, onError = Graphite.onCta,
+    errorContainer = Color(0xFF3A2222), onErrorContainer = Graphite.warning,
+    inverseSurface = Graphite.textPrimary, inverseOnSurface = Graphite.canvas,
+    inversePrimary = Graphite.canvas,
+    surfaceTint = Color.Transparent,
+    scrim = Color.Black.copy(alpha = 0.6f)
+)
+
+/** Inter (bundled; decoded from app/font-src at build time). */
+private val InterFamily = FontFamily(
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.inter_medium, FontWeight.Medium),
+    Font(R.font.inter_semibold, FontWeight.SemiBold)
+)
 
 /** Calm, high-contrast light palette with a cool blue/cyan identity. */
 private val LightColors = lightColorScheme(
@@ -124,8 +187,9 @@ private val ChatGptColors = lightColorScheme(
 
 @Composable
 fun GeminiTheme(mode: ThemeMode, reducedMotion: Boolean = false, content: @Composable () -> Unit) {
-    val dark = mode == ThemeMode.DARK || mode == ThemeMode.AMOLED || (mode == ThemeMode.SYSTEM && isSystemInDarkTheme())
+    val dark = mode == ThemeMode.GRAPHITE || mode == ThemeMode.DARK || mode == ThemeMode.AMOLED || (mode == ThemeMode.SYSTEM && isSystemInDarkTheme())
     val scheme = when (mode) {
+        ThemeMode.GRAPHITE -> GraphiteColors
         ThemeMode.VIOLET -> VioletColors
         ThemeMode.CHATGPT -> ChatGptColors
         ThemeMode.AMOLED -> DarkColors.copy(
@@ -152,17 +216,17 @@ fun GeminiTheme(mode: ThemeMode, reducedMotion: Boolean = false, content: @Compo
         MaterialTheme(
             colorScheme = scheme,
             typography = Typography(
-                displaySmall = TextStyle(fontSize = 36.sp, lineHeight = 44.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp),
-                headlineMedium = TextStyle(fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.25).sp),
-                titleLarge = TextStyle(fontSize = 22.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.15).sp),
-                titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold),
-                titleSmall = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
-                bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 26.sp),
-                bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 22.sp),
-                bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 18.sp),
-                labelLarge = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
-                labelMedium = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
-                labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium)
+                displaySmall = TextStyle(fontFamily = InterFamily, fontSize = 36.sp, lineHeight = 44.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp),
+                headlineMedium = TextStyle(fontFamily = InterFamily, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp),
+                titleLarge = TextStyle(fontFamily = InterFamily, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp),
+                titleMedium = TextStyle(fontFamily = InterFamily, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold),
+                titleSmall = TextStyle(fontFamily = InterFamily, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
+                bodyLarge = TextStyle(fontFamily = InterFamily, fontSize = 16.sp, lineHeight = 26.sp),
+                bodyMedium = TextStyle(fontFamily = InterFamily, fontSize = 14.sp, lineHeight = 20.sp),
+                bodySmall = TextStyle(fontFamily = InterFamily, fontSize = 13.sp, lineHeight = 18.sp),
+                labelLarge = TextStyle(fontFamily = InterFamily, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
+                labelMedium = TextStyle(fontFamily = InterFamily, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
+                labelSmall = TextStyle(fontFamily = InterFamily, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium)
             ),
             shapes = Shapes(
                 extraSmall = RoundedCornerShape(6.dp),
