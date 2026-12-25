@@ -546,9 +546,7 @@ private fun CodeBlock(block: MarkdownBlock, onCanvas: (String, String) -> Unit) 
             withContext(Dispatchers.Main) { running = false; runResult = result }
         }
     }
-    Surface(shape = Design.card, color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = Design.card, color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
         Column {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = Design.tiny),
@@ -557,8 +555,7 @@ private fun CodeBlock(block: MarkdownBlock, onCanvas: (String, String) -> Unit) 
                 Text(
                     language.ifBlank { "Code" },
                     Modifier.weight(1f).padding(start = Design.small),
-                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium,
                     maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
@@ -674,8 +671,7 @@ private fun tableTextAlign(alignments: List<MarkdownColumnAlign>, column: Int): 
 
 @Composable
 private fun MarkdownTable(table: MarkdownTableData) {
-    Surface(shape = Design.card, color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+    Surface(shape = Design.card, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.horizontalScroll(rememberScrollState())) {
             Row(Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
                 table.header.forEachIndexed { column, cell ->

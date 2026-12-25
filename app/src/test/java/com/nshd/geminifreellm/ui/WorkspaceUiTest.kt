@@ -233,8 +233,7 @@ class WorkspaceUiTest {
     @Test fun diagnosticsPreparesRedactedReportWithoutSending() {
         ready()
         compose.runOnIdle { (compose.activity.application as FreeLlmApplication).diagnostics.record("Storage", error = IllegalStateException("synthetic-private-message")) }
-        compose.onNodeWithContentDescription("Open chat history").performClick()
-        compose.onNodeWithText("Settings").performClick()
+        compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNodeWithContentDescription("About settings, collapsed").performScrollTo().performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Error log & AI troubleshooting").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Error log & AI troubleshooting").performScrollTo().performClick()

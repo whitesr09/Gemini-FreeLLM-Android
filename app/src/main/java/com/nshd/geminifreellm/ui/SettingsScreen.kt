@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -137,31 +136,17 @@ fun SettingsScreen(settings: AppSettings, onTestConnection: suspend (ProviderPro
     BackHandler { leave() }
     GeminiTheme(runCatching { ThemeMode.valueOf(theme) }.getOrDefault(ThemeMode.SYSTEM), reducedMotion) {
         Scaffold(topBar = {
-            TopAppBar(title = { Text("Settings", style = MaterialTheme.typography.titleLarge) },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-                navigationIcon = {
-                Surface(onClick = { leave() }, enabled = !saving, shape = CircleShape,
-                    color = MaterialTheme.colorScheme.tertiaryContainer,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.padding(start = 16.dp).size(40.dp)) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", Modifier.size(20.dp),
-                            tint = MaterialTheme.colorScheme.onSurface)
-                    }
-                }
+            TopAppBar(title = { Text("Settings") }, navigationIcon = {
+                IconButton(onClick = { leave() }, enabled = !saving) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
             }, actions = {
-                Button(enabled = !saving && FreeLlmApiClient.validate(profile) == null, shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                    modifier = Modifier.padding(end = 16.dp), onClick = {
+                TextButton(enabled = !saving && FreeLlmApiClient.validate(profile) == null, onClick = {
                     scope.launch {
                         saving = true
                         if (onSave(snapshot())) onBack()
                         else { error = true; status = "Could not securely save settings. Check available device storage and try again." }
                         saving = false
                     }
-                }) { Text(if (saving) "Saving…" else "Save", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)) }
+                }) { Text(if (saving) "Saving…" else "Save") }
             })
         }) { padding ->
             Column(Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState())
@@ -365,30 +350,25 @@ fun SettingsScreen(settings: AppSettings, onTestConnection: suspend (ProviderPro
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Design.small)) {
                         ThemeMode.entries.forEach { mode ->
                             val previewColor = when (mode) {
-                                ThemeMode.GRAPHITE -> Color(0xFF121317)
                                 ThemeMode.SYSTEM -> Color(0xFF64748B)
                                 ThemeMode.LIGHT -> Color(0xFF176B87)
                                 ThemeMode.DARK -> Color(0xFF8BD8F0)
                                 ThemeMode.AMOLED -> Color(0xFF11191D)
                                 ThemeMode.VIOLET -> Color(0xFF783EC8)
+                                ThemeMode.GRAPHITE -> Color(0xFF121317)
                                 ThemeMode.CHATGPT -> Color(0xFF16856B)
                             }
-                            val themeSelected = theme == mode.name
-                            Surface(onClick = { theme = mode.name }, shape = CircleShape,
-                                color = if (themeSelected) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.surfaceContainerHigh,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-                                Row(Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(Design.small)) {
-                                    Box(Modifier.size(12.dp).clip(CircleShape).background(previewColor))
-                                    Text(mode.label, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                        color = if (themeSelected) MaterialTheme.colorScheme.onPrimary
-                                            else MaterialTheme.colorScheme.onSurface)
-                                    if (themeSelected) Icon(Icons.Outlined.Check, null, Modifier.size(16.dp),
-                                        tint = MaterialTheme.colorScheme.onPrimary)
-                                }
-                            }
+                            FilterChip(
+                                selected = theme == mode.name,
+                                onClick = { theme = mode.name },
+                                label = {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Design.small)) {
+                                        Box(Modifier.size(12.dp).clip(CircleShape).background(previewColor))
+                                        Text(mode.label)
+                                    }
+                                },
+                                leadingIcon = { if (theme == mode.name) Icon(Icons.Outlined.Check, null, Modifier.size(18.dp)) }
+                            )
                         }
                     }
                     Text("App icon", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
@@ -405,8 +385,8 @@ fun SettingsScreen(settings: AppSettings, onTestConnection: suspend (ProviderPro
                             Surface(
                                 modifier = Modifier.weight(1f).clickable { if (LauncherIcon.setChoice(context, choice)) iconChoice = choice },
                                 shape = Design.card,
-                                color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                                border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant)
+                                color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                                border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null
                             ) {
                                 Column(Modifier.padding(Design.small), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Design.small)) {
                                     Image(painterResource(drawable), contentDescription = label, modifier = Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)))
@@ -427,8 +407,8 @@ fun SettingsScreen(settings: AppSettings, onTestConnection: suspend (ProviderPro
                             Surface(
                                 modifier = Modifier.weight(1f).clickable { chatStyle = style.name },
                                 shape = Design.card,
-                                color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                                border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant)
+                                color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                                border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null
                             ) {
                                 Row(Modifier.padding(Design.medium), verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(Design.small, Alignment.CenterHorizontally)) {
@@ -565,15 +545,15 @@ private fun SettingsCategoryCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = Design.card,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column {
             Surface(
                 onClick = onClick,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = Design.card,
+                color = MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(20.dp),
                 modifier = Modifier.fillMaxWidth()
                     .semantics { contentDescription = "$title settings, ${if (expanded) "expanded" else "collapsed"}" }
             ) {
@@ -583,12 +563,12 @@ private fun SettingsCategoryCard(
                     horizontalArrangement = Arrangement.spacedBy(Design.medium)
                 ) {
                     Surface(
-                        modifier = Modifier.size(40.dp),
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.tertiaryContainer
+                        modifier = Modifier.size(46.dp),
+                        shape = RoundedCornerShape(15.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.62f)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
+                            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
                         }
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -640,6 +620,6 @@ private fun DeveloperSocialIcon(@DrawableRes resId: Int, description: String) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(value, onChange, colors = graphiteSwitchColors(), modifier = Modifier.semantics { this.contentDescription = title })
+        Switch(value, onChange, modifier = Modifier.semantics { this.contentDescription = title })
     }
 }
