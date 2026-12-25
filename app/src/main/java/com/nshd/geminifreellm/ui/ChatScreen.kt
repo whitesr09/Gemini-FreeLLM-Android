@@ -234,6 +234,9 @@ private fun ChatWorkspace(state: ChatViewModel.State, vm: ChatViewModel, onSetti
             onShare = { scope.launch { drawer.close() }; export = true },
             onJarvis = { scope.launch { drawer.close() }; keyboard?.hide(); jarvis = true })
     }) {
+        Surface(color = MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize()) {
             // Content scrolls under the floating bars; top/bottom edge fades
             // melt it into the canvas while scrolling.
@@ -304,6 +307,7 @@ private fun ChatWorkspace(state: ChatViewModel.State, vm: ChatViewModel, onSetti
                     }, onRemove = vm::removeAttachment, aurora = auroraChat)
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 110.dp))
+        }
         }
     }
     pendingCanvas?.let { document -> AlertDialog(onDismissRequest = { pendingCanvas = null }, title = { Text("Replace this chat's canvas?") },
@@ -442,8 +446,8 @@ private fun WelcomeState(onPrompt: (String) -> Unit, onSettings: () -> Unit, nee
         // rim (sweep-gradient outer + hairline inner), top sheen, bottom melt.
         Box(Modifier.size(348.dp), contentAlignment = Alignment.Center) {
             Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(
-                Color(0xFFC7CEDD).copy(alpha = 0.16f),
-                Color(0xFF8E97AC).copy(alpha = 0.07f),
+                Color(0xFFC7CEDD).copy(alpha = 0.08f),
+                Color(0xFF8E97AC).copy(alpha = 0.03f),
                 Color.Transparent
             ))))
             Box(Modifier.size(325.dp).clip(CircleShape)) {
