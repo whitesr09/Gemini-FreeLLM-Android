@@ -151,11 +151,15 @@ private fun executeVoiceAppLaunch(context: android.content.Context, transcript: 
     }
 }
 
-/** Silver lighting gradient for button/navigation borders: bright top-left
- *  highlight shading to dark, like a machined metal edge. */
+/** Silver reflection depth border for buttons/navigation: a little thicker
+ *  than a hairline, top-left edge catching bright light, shading to dark
+ *  silver, then a soft reflected glow — machined-metal depth. */
 private fun silverBorderBrush(): Brush = Brush.linearGradient(listOf(
-    Color(0xFFF7F9FC), Color(0xFF9AA3B5), Color(0xFF3E4454),
-    Color(0xFFC3CAD8), Color(0xFF6E7688)
+    Color(0xFFF7F9FC),
+    Color(0xFFC3CAD8).copy(alpha = 0.85f),
+    Color(0xFF565E6E).copy(alpha = 0.75f),
+    Color(0xFFE8ECF3).copy(alpha = 0.90f),
+    Color(0xFF8E97AC).copy(alpha = 0.65f)
 ))
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -252,7 +256,7 @@ private fun ChatWorkspace(state: ChatViewModel.State, vm: ChatViewModel, onSetti
                 verticalAlignment = Alignment.CenterVertically) {
                 Surface(onClick = { scope.launch { drawer.open() } }, shape = CircleShape,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
-                    border = BorderStroke(1.dp, silverBorderBrush()), modifier = Modifier.size(40.dp)) {
+                    border = BorderStroke(1.5.dp, silverBorderBrush()), modifier = Modifier.size(40.dp)) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(Icons.Outlined.Menu, "Open chat history", Modifier.size(20.dp),
                             tint = MaterialTheme.colorScheme.onSurface)
@@ -261,7 +265,7 @@ private fun ChatWorkspace(state: ChatViewModel.State, vm: ChatViewModel, onSetti
                 Spacer(Modifier.weight(1f))
                 Surface(onClick = { models = true }, shape = CircleShape,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
-                    border = BorderStroke(1.dp, silverBorderBrush()),
+                    border = BorderStroke(1.5.dp, silverBorderBrush()),
                     modifier = Modifier.widthIn(max = 230.dp)) {
                     Column(Modifier.padding(horizontal = 18.dp, vertical = 7.dp),
                         horizontalAlignment = Alignment.CenterHorizontally) {
@@ -279,7 +283,7 @@ private fun ChatWorkspace(state: ChatViewModel.State, vm: ChatViewModel, onSetti
                 Spacer(Modifier.weight(1f))
                 Surface(onClick = onSettings, shape = CircleShape,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f),
-                    border = BorderStroke(1.dp, silverBorderBrush()), modifier = Modifier.size(40.dp)) {
+                    border = BorderStroke(1.5.dp, silverBorderBrush()), modifier = Modifier.size(40.dp)) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(Icons.Outlined.Settings, "Settings", Modifier.size(20.dp),
                             tint = MaterialTheme.colorScheme.onSurface)
@@ -502,7 +506,7 @@ private fun SuggestionCard(icon: ImageVector, label: String, onClick: () -> Unit
     Surface(onClick = onClick, interactionSource = interaction, shape = RoundedCornerShape(16.dp),
         color = if (pressed) MaterialTheme.colorScheme.surfaceContainerHighest
             else MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, silverBorderBrush()),
+        border = BorderStroke(1.5.dp, silverBorderBrush()),
         modifier = Modifier.fillMaxWidth().height(88.dp)
             .graphicsLayer { val s = if (pressed) 0.98f else 1f; scaleX = s; scaleY = s }) {
         Box(Modifier.padding(14.dp)) {
@@ -521,30 +525,6 @@ private fun SuggestionCard(icon: ImageVector, label: String, onClick: () -> Unit
     }
 }
 
-
-/** Pool of detailed "master prompts" for the "Build something" suggestion chip — a different one fills the composer on every tap. */
-private val buildMasterPrompts = listOf(
-    """Act as a senior mobile product designer and Android engineer. Design a complete concept for a habit-tracking app that plays like an RPG: the user creates a hero avatar, daily habits become quests with XP, streaks unlock gear and titles, and missed days trigger "boss battles" (recovery challenges instead of guilt). Cover: 1) one-line pitch, 2) the core daily loop, 3) XP/progression curve with 3 quest archetypes and concrete examples, 4) streak-recovery mechanics, 5) a dark-fantasy-meets-clean-minimal UI direction, 6) anti-churn mechanics, 7) an MVP feature list a solo dev could ship in Kotlin + Jetpack Compose in 6 weeks.""".trimIndent(),
-    """Act as a senior product strategist and full-stack engineer. Design an AI study planner for university students: it takes a syllabus + exam date and auto-generates a spaced-repetition schedule, adapts when the student falls behind, and quizzes them with generated questions. Cover: 1) one-line pitch, 2) onboarding flow (how it learns the syllabus), 3) the scheduling algorithm in plain steps, 4) the "fall behind" recovery UX, 5) quiz generation approach, 6) UI direction (calm, focused, exam-season aesthetic), 7) data model sketch, 8) MVP scope for a solo dev.""".trimIndent(),
-    """Act as a fintech product designer and engineer. Design a personal finance dashboard for a 22-year-old student with irregular income: automatic spend categorization from SMS/bank exports, a "safe to spend" daily number, and gentle nudges instead of shame. Cover: 1) one-line pitch, 2) data ingestion approach (manual import, no bank APIs), 3) the "safe to spend" calculation, 4) 3 behavioral nudges backed by real psychology, 5) dashboard layout and visual language, 6) privacy architecture (everything local-first), 7) MVP feature list.""".trimIndent(),
-    """Act as a senior UX designer and engineer. Design a minimalist journaling app with mood analytics: one-tap daily check-ins, freeform entries, and automatic insights ("your mood dips every Sunday evening"). Cover: 1) one-line pitch, 2) the 30-second daily entry flow, 3) what gets tracked vs. deliberately NOT tracked, 4) the insights engine (simple, explainable, no black boxes), 5) visual design (warm, paper-like, calm), 6) streak mechanics that don't punish, 7) export/backup story, 8) MVP scope.""".trimIndent(),
-    """Act as a product designer and engineer. Design a local-first recipe manager + weekly meal planner: save recipes from links, auto-generate a weekly plan from what's in the fridge, and produce one smart grocery list. Cover: 1) one-line pitch, 2) recipe import flow (link paste → clean parse), 3) the "cook from your fridge" matching logic, 4) weekly planner UX, 5) grocery list deduplication and aisle grouping, 6) visual direction (warm, food-magazine feel), 7) offline-first data architecture, 8) MVP scope.""".trimIndent(),
-    """Act as a game designer and Android engineer. Design a Pomodoro focus timer disguised as a game: each focus session grows a virtual creature/plant, distractions "attack" it, and friends can co-focus in shared rooms. Cover: 1) one-line pitch, 2) the core session loop, 3) the creature growth/evolution system, 4) distraction mechanics (gentle, not punishing), 5) social co-focus rooms, 6) art direction (cozy pixel-art meets modern minimal), 7) notification/Do-Not-Disturb integration strategy, 8) MVP scope for a solo dev.""".trimIndent(),
-    """Act as a senior web designer and creative developer. Design a portfolio website concept for a multi-skilled builder (developer + designer + student): a single-page site that feels like a premium product launch, not a resume. Cover: 1) the narrative arc of the page (section by section), 2) a distinctive visual identity (typography, color, motion), 3) 3 interactive moments that make visitors remember it, 4) project case-study template, 5) performance budget and tech approach (static, fast, free hosting), 6) what NOT to include.""".trimIndent(),
-    """Act as a learning-science expert and app engineer. Design a language-learning flashcard app built on real spaced repetition (SM-2/FSRS): smart card scheduling, sentence mining from anything the user reads, and pronunciation practice. Cover: 1) one-line pitch, 2) how FSRS scheduling works in plain language, 3) the "sentence mine" flow (text → cards in 3 taps), 4) daily review session UX that stays under 15 minutes, 5) motivation without streak-anxiety, 6) visual direction, 7) offline-first sync design, 8) MVP scope.""".trimIndent(),
-    """Act as a fitness coach and app engineer. Design a workout planner for beginners training at home with minimal equipment: adaptive plans that adjust to soreness feedback, video-free exercise guidance using animated diagrams, and progress photos with privacy. Cover: 1) one-line pitch, 2) the adaptive plan engine (how feedback changes next week's plan), 3) exercise instruction UX without videos, 4) rest-day and deload logic, 5) progress tracking that isn't just weight, 6) visual direction (energetic but not gym-bro), 7) MVP scope.""".trimIndent(),
-    """Act as a senior product designer and engineer. Design an offline-first personal knowledge base ("second brain") for a student: quick capture from anywhere, automatic linking between notes, and a weekly review ritual. Cover: 1) one-line pitch, 2) the 5-second capture flow, 3) how auto-linking works without being creepy, 4) the weekly review UX, 5) folder-vs-graph organization philosophy, 6) visual design (calm, paper-like, fast), 7) local-first sync architecture, 8) MVP scope for a solo dev."""
-)
-
-/** Picks a different master prompt every tap — "Build something" never repeats itself back-to-back. */
-private var lastBuildPromptIndex = -1
-private fun randomBuildPrompt(): String {
-    if (buildMasterPrompts.size < 2) return buildMasterPrompts.first()
-    var i: Int
-    do { i = buildMasterPrompts.indices.random() } while (i == lastBuildPromptIndex)
-    lastBuildPromptIndex = i
-    return buildMasterPrompts[i]
-}
 
 /** Pool of detailed "master prompts" for the "Build something" suggestion chip — a different one fills the composer on every tap. */
 private val buildMasterPrompts = listOf(
@@ -791,7 +771,7 @@ private fun Composer(chat: Conversation, busy: Boolean, reducedMotion: Boolean, 
         val pillContent = if (aurora) scheme.onSurface else scheme.onPrimary
         Surface(shape = if (aurora) Design.auroraComposer else Design.composer,
             color = if (aurora) scheme.surface.copy(alpha = 0.72f) else scheme.primary,
-            border = if (aurora) BorderStroke(1.dp, tokens.glassBorder) else BorderStroke(1.dp, silverBorderBrush()),
+            border = if (aurora) BorderStroke(1.dp, tokens.glassBorder) else BorderStroke(1.5.dp, silverBorderBrush()),
             modifier = Modifier
                 .then(if (aurora) Modifier.shadow(if (composerFocused) 16.dp else 0.dp, Design.auroraComposer,
                     ambientColor = tokens.composerGlow, spotColor = tokens.composerGlow) else Modifier)
