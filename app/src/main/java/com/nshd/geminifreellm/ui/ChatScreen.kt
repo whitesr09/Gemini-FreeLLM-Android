@@ -444,11 +444,26 @@ private fun HistoryRow(chat: Conversation, active: String, select: () -> Unit, p
 @Composable
 private fun WelcomeState(onPrompt: (String) -> Unit, onSettings: () -> Unit, needsConnection: Boolean, modifier: Modifier) {
     Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.height(20.dp))
-        // Owner-supplied liquid-chrome orb, edges faded into the canvas (guide §A).
-        Image(painterResource(R.drawable.orb_hero), "FreeLLM orb",
-            modifier = Modifier.size(240.dp).fadeEdges(), contentScale = ContentScale.Crop)
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(8.dp))
+        // Owner-supplied liquid-chrome orb at reference size, with a silver
+        // lighting rim: sweep-gradient metallic border, soft glow, top sheen.
+        Box(Modifier.size(310.dp)
+            .shadow(28.dp, CircleShape,
+                ambientColor = Color(0xFFB9C1D1).copy(alpha = 0.45f),
+                spotColor = Color(0xFFB9C1D1).copy(alpha = 0.45f))
+            .clip(CircleShape)
+            .border(2.dp, Brush.sweepGradient(listOf(
+                Color(0xFFF4F6FA), Color(0xFF9AA1B1), Color(0xFF4A5060),
+                Color(0xFFD7DCE6), Color(0xFF7C8496), Color(0xFFF4F6FA)
+            )), CircleShape)) {
+            Image(painterResource(R.drawable.orb_hero), "FreeLLM orb",
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    scaleX = 1.32f; scaleY = 1.32f; translationY = -14f
+                }, contentScale = ContentScale.Crop)
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                0f to Color.White.copy(alpha = 0.16f), 0.38f to Color.Transparent)))
+        }
+        Spacer(Modifier.height(18.dp))
         Text("What can I help with?", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
         Spacer(Modifier.height(6.dp))
         Text("Your ideas. Your choice of AI.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -527,50 +542,6 @@ private fun CircleIconButton(icon: ImageVector, description: String, modifier: M
     }
 }
 
-/** Fades image edges into the background so artwork blends with the canvas. */
-private fun Modifier.fadeEdges(): Modifier = this
-    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-    .drawWithContent {
-        drawContent()
-        drawRect(
-            brush = Brush.verticalGradient(
-                0f to Color.Transparent, 0.10f to Color.Black,
-                0.62f to Color.Black, 1f to Color.Transparent
-            ),
-            blendMode = BlendMode.DstIn
-        )
-        drawRect(
-            brush = Brush.horizontalGradient(
-                0f to Color.Transparent, 0.12f to Color.Black,
-                0.88f to Color.Black, 1f to Color.Transparent
-            ),
-            blendMode = BlendMode.DstIn
-        )
-    }
-
-/** Pool of detailed "master prompts" for the "Build something" suggestion chip — a different one fills the composer on every tap. */
-private val buildMasterPrompts = listOf(
-    """Act as a senior mobile product designer and Android engineer. Design a complete concept for a habit-tracking app that plays like an RPG: the user creates a hero avatar, daily habits become quests with XP, streaks unlock gear and titles, and missed days trigger "boss battles" (recovery challenges instead of guilt). Cover: 1) one-line pitch, 2) the core daily loop, 3) XP/progression curve with 3 quest archetypes and concrete examples, 4) streak-recovery mechanics, 5) a dark-fantasy-meets-clean-minimal UI direction, 6) anti-churn mechanics, 7) an MVP feature list a solo dev could ship in Kotlin + Jetpack Compose in 6 weeks.""".trimIndent(),
-    """Act as a senior product strategist and full-stack engineer. Design an AI study planner for university students: it takes a syllabus + exam date and auto-generates a spaced-repetition schedule, adapts when the student falls behind, and quizzes them with generated questions. Cover: 1) one-line pitch, 2) onboarding flow (how it learns the syllabus), 3) the scheduling algorithm in plain steps, 4) the "fall behind" recovery UX, 5) quiz generation approach, 6) UI direction (calm, focused, exam-season aesthetic), 7) data model sketch, 8) MVP scope for a solo dev.""".trimIndent(),
-    """Act as a fintech product designer and engineer. Design a personal finance dashboard for a 22-year-old student with irregular income: automatic spend categorization from SMS/bank exports, a "safe to spend" daily number, and gentle nudges instead of shame. Cover: 1) one-line pitch, 2) data ingestion approach (manual import, no bank APIs), 3) the "safe to spend" calculation, 4) 3 behavioral nudges backed by real psychology, 5) dashboard layout and visual language, 6) privacy architecture (everything local-first), 7) MVP feature list.""".trimIndent(),
-    """Act as a senior UX designer and engineer. Design a minimalist journaling app with mood analytics: one-tap daily check-ins, freeform entries, and automatic insights ("your mood dips every Sunday evening"). Cover: 1) one-line pitch, 2) the 30-second daily entry flow, 3) what gets tracked vs. deliberately NOT tracked, 4) the insights engine (simple, explainable, no black boxes), 5) visual design (warm, paper-like, calm), 6) streak mechanics that don't punish, 7) export/backup story, 8) MVP scope.""".trimIndent(),
-    """Act as a product designer and engineer. Design a local-first recipe manager + weekly meal planner: save recipes from links, auto-generate a weekly plan from what's in the fridge, and produce one smart grocery list. Cover: 1) one-line pitch, 2) recipe import flow (link paste → clean parse), 3) the "cook from your fridge" matching logic, 4) weekly planner UX, 5) grocery list deduplication and aisle grouping, 6) visual direction (warm, food-magazine feel), 7) offline-first data architecture, 8) MVP scope.""".trimIndent(),
-    """Act as a game designer and Android engineer. Design a Pomodoro focus timer disguised as a game: each focus session grows a virtual creature/plant, distractions "attack" it, and friends can co-focus in shared rooms. Cover: 1) one-line pitch, 2) the core session loop, 3) the creature growth/evolution system, 4) distraction mechanics (gentle, not punishing), 5) social co-focus rooms, 6) art direction (cozy pixel-art meets modern minimal), 7) notification/Do-Not-Disturb integration strategy, 8) MVP scope for a solo dev.""".trimIndent(),
-    """Act as a senior web designer and creative developer. Design a portfolio website concept for a multi-skilled builder (developer + designer + student): a single-page site that feels like a premium product launch, not a resume. Cover: 1) the narrative arc of the page (section by section), 2) a distinctive visual identity (typography, color, motion), 3) 3 interactive moments that make visitors remember it, 4) project case-study template, 5) performance budget and tech approach (static, fast, free hosting), 6) what NOT to include.""".trimIndent(),
-    """Act as a learning-science expert and app engineer. Design a language-learning flashcard app built on real spaced repetition (SM-2/FSRS): smart card scheduling, sentence mining from anything the user reads, and pronunciation practice. Cover: 1) one-line pitch, 2) how FSRS scheduling works in plain language, 3) the "sentence mine" flow (text → cards in 3 taps), 4) daily review session UX that stays under 15 minutes, 5) motivation without streak-anxiety, 6) visual direction, 7) offline-first sync design, 8) MVP scope.""".trimIndent(),
-    """Act as a fitness coach and app engineer. Design a workout planner for beginners training at home with minimal equipment: adaptive plans that adjust to soreness feedback, video-free exercise guidance using animated diagrams, and progress photos with privacy. Cover: 1) one-line pitch, 2) the adaptive plan engine (how feedback changes next week's plan), 3) exercise instruction UX without videos, 4) rest-day and deload logic, 5) progress tracking that isn't just weight, 6) visual direction (energetic but not gym-bro), 7) MVP scope.""".trimIndent(),
-    """Act as a senior product designer and engineer. Design an offline-first personal knowledge base ("second brain") for a student: quick capture from anywhere, automatic linking between notes, and a weekly review ritual. Cover: 1) one-line pitch, 2) the 5-second capture flow, 3) how auto-linking works without being creepy, 4) the weekly review UX, 5) folder-vs-graph organization philosophy, 6) visual design (calm, paper-like, fast), 7) local-first sync architecture, 8) MVP scope for a solo dev."""
-)
-
-/** Picks a different master prompt every tap — "Build something" never repeats itself back-to-back. */
-private var lastBuildPromptIndex = -1
-private fun randomBuildPrompt(): String {
-    if (buildMasterPrompts.size < 2) return buildMasterPrompts.first()
-    var i: Int
-    do { i = buildMasterPrompts.indices.random() } while (i == lastBuildPromptIndex)
-    lastBuildPromptIndex = i
-    return buildMasterPrompts[i]
-}
 
 @Composable
 private fun ConversationMessages(chat: Conversation, busy: Boolean, vm: ChatViewModel, onSettings: () -> Unit, settings: AppSettings, onCanvas: (String, String) -> Unit) {
